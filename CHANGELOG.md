@@ -1,5 +1,12 @@
 # Changelog
 
+
+## [v1.3.1] - 2026-11-3-
+
+### Changed
+
+- Updated go
+
 ## [v1.3.0] - 2024-01-15
 
 ### Added
