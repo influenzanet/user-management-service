@@ -161,6 +161,27 @@ func PhoneCountryCode(phone string) string {
 	return "+" + strconv.Itoa(int(num.GetCountryCode()))
 }
 
+// IsMobilePhone tells whether a phone number, read as NormalizePhone does, is a mobile number:
+// libphonenumber's MOBILE, or FIXED_LINE_OR_MOBILE where the numbering plan does not tell the two
+// apart (e.g. the United States). Fixed lines, VoIP, toll-free, premium-rate, shared-cost,
+// personal, pager and UAN numbers are not, nor is a number that is not valid.
+func IsMobilePhone(phone string) bool {
+	normalized, err := NormalizePhone(phone)
+	if err != nil {
+		return false
+	}
+	num, err := phonenumbers.Parse(normalized, "")
+	if err != nil {
+		return false
+	}
+	switch phonenumbers.GetNumberType(num) {
+	case phonenumbers.MOBILE, phonenumbers.FIXED_LINE_OR_MOBILE:
+		return true
+	default:
+		return false
+	}
+}
+
 // SamePhone tells whether two stored or received phone numbers are the same telephone. A value
 // that cannot be normalised (data written before numbers were normalised) is only equal to
 // itself.

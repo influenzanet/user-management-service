@@ -38,6 +38,8 @@ const (
 	// Country calling codes a phone number may have, comma-separated ("+39" or "+39,+41"); unset
 	// or empty accepts every country.
 	ENV_WHATSAPP_ALLOWED_PHONE_COUNTRY_CODES = "WHATSAPP_ALLOWED_PHONE_COUNTRY_CODES"
+	// "true": only mobile phone numbers are accepted; unset, empty or "false": every type.
+	ENV_WHATSAPP_MOBILE_PHONES_ONLY = "WHATSAPP_MOBILE_PHONES_ONLY"
 )
 
 const (

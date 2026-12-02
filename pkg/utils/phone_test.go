@@ -162,3 +162,31 @@ func TestPhoneCountryCode(t *testing.T) {
 		}
 	}
 }
+
+func TestIsMobilePhone(t *testing.T) {
+	for _, tc := range []struct {
+		name, input string
+		want        bool
+	}{
+		{"IT mobile", "+39 347 612 0900", true},
+		{"IT mobile Iliad range", "+39 351 123 4567", true},
+		{"IT mobile 00 prefix", "0039 320 123 4567", true},
+		{"UK mobile", "+44 7911 123456", true},
+		{"CH mobile", "+41 79 123 45 67", true},
+		// the United States numbering plan does not tell mobiles from fixed lines
+		{"US fixed line or mobile", "+1 650 253 0000", true},
+		{"IT landline Rome", "+39 06 1234 5678", false},
+		{"IT landline Milan", "+39 02 1234 567", false},
+		{"IT VoIP (55)", "+39 55 1234 5678", false},
+		{"IT toll-free", "+39 800 123 456", false},
+		{"IT premium rate", "+39 899 123 456", false},
+		{"IT shared cost", "+39 840 123 456", false},
+		{"UK landline", "+44 20 7946 0018", false},
+		{"not valid", "3471234567", false},
+		{"empty", "", false},
+	} {
+		if got := IsMobilePhone(tc.input); got != tc.want {
+			t.Errorf("%s: IsMobilePhone(%q) = %v, want %v", tc.name, tc.input, got, tc.want)
+		}
+	}
+}

@@ -108,3 +108,43 @@ func TestPhoneCountryAllowedWithSeveralCountries(t *testing.T) {
 		}
 	}
 }
+
+func TestParseMobilePhonesOnly(t *testing.T) {
+	for value, want := range map[string]bool{"": false, "false": false, "true": true, " true ": true} {
+		got, err := parseMobilePhonesOnly(value)
+		if err != nil || got != want {
+			t.Errorf("parseMobilePhonesOnly(%q) = %v, %v; want %v, nil", value, got, err, want)
+		}
+	}
+	// A value that is not exactly true or false must not silently leave the rule off.
+	for _, value := range []string{"True", "TRUE", "yes", "1", "on", "mobile"} {
+		if _, err := parseMobilePhonesOnly(value); err == nil || !strings.Contains(err.Error(), ENV_WHATSAPP_MOBILE_PHONES_ONLY) {
+			t.Errorf("parseMobilePhonesOnly(%q) error = %v, want an error naming the variable", value, err)
+		}
+	}
+}
+
+func TestPhoneTypeAllowed(t *testing.T) {
+	mobileOnly := NewWhatsAppSettings(WhatsAppConfig{MobilePhonesOnly: true})
+	any := NewWhatsAppSettings(WhatsAppConfig{})
+	for _, tc := range []struct {
+		phone  string
+		mobile bool
+	}{
+		{"+393476120900", true},
+		{"+16502530000", true},
+		{"+390612345678", false},
+		{"+395512345678", false},
+		{"+39800123456", false},
+	} {
+		if got := mobileOnly.PhoneTypeAllowed("italy", tc.phone); got != tc.mobile {
+			t.Errorf("mobile only: PhoneTypeAllowed(%q) = %v, want %v", tc.phone, got, tc.mobile)
+		}
+		if !any.PhoneTypeAllowed("italy", tc.phone) {
+			t.Errorf("rule off: PhoneTypeAllowed(%q) = false, want true", tc.phone)
+		}
+	}
+	if !mobileOnly.MobilePhonesOnly("italy") || any.MobilePhonesOnly("italy") {
+		t.Error("MobilePhonesOnly does not report the configuration")
+	}
+}

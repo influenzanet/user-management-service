@@ -56,6 +56,32 @@ func (s WhatsAppSettings) PhoneCountryAllowed(instanceID string, phone string) b
 	return false
 }
 
+// MobilePhonesOnly tells whether the instance accepts only mobile phone numbers.
+func (s WhatsAppSettings) MobilePhonesOnly(instanceID string) bool {
+	return s.conf.MobilePhonesOnly
+}
+
+// PhoneTypeAllowed tells whether the instance accepts phone, a number in any form
+// utils.NormalizePhone reads, for its type: any type, or only a mobile number when the instance
+// takes mobile numbers only (see utils.IsMobilePhone).
+func (s WhatsAppSettings) PhoneTypeAllowed(instanceID string, phone string) bool {
+	return !s.conf.MobilePhonesOnly || utils.IsMobilePhone(phone)
+}
+
+// parseMobilePhonesOnly reads ENV_WHATSAPP_MOBILE_PHONES_ONLY: "true" turns the rule on, unset,
+// empty or "false" leaves it off. Anything else is an error rather than a guess, since a typo
+// ("True", "yes") would otherwise silently drop the rule.
+func parseMobilePhonesOnly(value string) (bool, error) {
+	switch strings.TrimSpace(value) {
+	case "true":
+		return true, nil
+	case "", "false":
+		return false, nil
+	default:
+		return false, fmt.Errorf("%s: %q is not \"true\" or \"false\"", ENV_WHATSAPP_MOBILE_PHONES_ONLY, value)
+	}
+}
+
 // parsePhoneCountryCodes reads the list of ENV_WHATSAPP_ALLOWED_PHONE_COUNTRY_CODES: country
 // calling codes separated by commas, with or without "+" ("+39, 41"), returned as "+<digits>"
 // without duplicates. Every entry must be a calling code in use; an empty list (nothing set)

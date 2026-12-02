@@ -24,6 +24,8 @@ type WhatsAppConfig struct {
 	ApiVersion                string
 	// Country calling codes ("+39") a phone number may have; empty accepts every country.
 	AllowedPhoneCountryCodes []string
+	// Only mobile phone numbers are accepted.
+	MobilePhonesOnly bool
 }
 type Config struct {
 	LogLevel    logger.LogLevel
@@ -73,6 +75,11 @@ func InitConfig() Config {
 		logger.Error.Fatal(err.Error())
 	}
 	conf.WhatsApp.AllowedPhoneCountryCodes = allowedCountryCodes
+	mobileOnly, err := parseMobilePhonesOnly(os.Getenv(ENV_WHATSAPP_MOBILE_PHONES_ONLY))
+	if err != nil {
+		logger.Error.Fatal(err.Error())
+	}
+	conf.WhatsApp.MobilePhonesOnly = mobileOnly
 
 	whatsAppFlag := os.Getenv(ENV_WHATSAPP_ENABLED)
 	conf.WhatsApp.Enabled = whatsAppEnabled(whatsAppFlag, conf.WhatsApp)
@@ -84,6 +91,9 @@ func InitConfig() Config {
 			logger.Info.Printf("Phone numbers accepted from every country (%s not set)", ENV_WHATSAPP_ALLOWED_PHONE_COUNTRY_CODES)
 		} else {
 			logger.Info.Printf("Phone numbers accepted only with country codes: %s", strings.Join(conf.WhatsApp.AllowedPhoneCountryCodes, ","))
+		}
+		if conf.WhatsApp.MobilePhonesOnly {
+			logger.Info.Printf("Only mobile phone numbers accepted (%s)", ENV_WHATSAPP_MOBILE_PHONES_ONLY)
 		}
 	}
 	for _, problem := range whatsAppProblems(whatsAppFlag, conf.WhatsApp) {

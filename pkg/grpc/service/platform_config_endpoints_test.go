@@ -56,6 +56,26 @@ func TestGetPlatformConfig(t *testing.T) {
 		}
 	})
 
+	t.Run("mobile phones only", func(t *testing.T) {
+		resp, err := on.GetPlatformConfig(context.Background(), &api.PlatformConfigReq{InstanceId: testInstanceID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp.MobilePhonesOnly {
+			t.Error("rule not configured: MobilePhonesOnly = true, want false")
+		}
+		mobile := &userManagementServer{whatsApp: config.NewWhatsAppSettings(config.WhatsAppConfig{
+			Enabled: true, MobilePhonesOnly: true,
+		})}
+		resp, err = mobile.GetPlatformConfig(context.Background(), &api.PlatformConfigReq{InstanceId: testInstanceID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !resp.MobilePhonesOnly {
+			t.Error("MobilePhonesOnly = false, want true")
+		}
+	})
+
 	t.Run("WhatsApp disabled", func(t *testing.T) {
 		resp, err := off.GetPlatformConfig(context.Background(), &api.PlatformConfigReq{InstanceId: testInstanceID})
 		if err != nil {

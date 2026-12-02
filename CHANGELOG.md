@@ -13,6 +13,13 @@
   already stored are not checked again.
 - `GetPlatformConfig` returns the list as `allowed_phone_country_codes` (empty: every country),
   so the participant site offers only those codes.
+- Phone numbers can be limited to mobile numbers. New environment variable:
+  `WHATSAPP_MOBILE_PHONES_ONLY`: `true` accepts only numbers libphonenumber types as `MOBILE` or
+  `FIXED_LINE_OR_MOBILE`; unset, empty or `false` accepts every type; any other value stops the
+  service. Signup, `AddPhoneNumber` and `EditPhoneNumber` refuse fixed lines, VoIP, toll-free,
+  premium-rate and the other types with `InvalidArgument` "phone not mobile", after the country
+  check, before the number is stored or sent to Meta. Numbers already stored are not checked again.
+  `GetPlatformConfig` returns the rule as `mobile_phones_only`.
 
 ## [v1.3.1] - 2026-11-3-
 
