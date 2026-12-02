@@ -142,3 +142,23 @@ func TestSamePhone(t *testing.T) {
 		}
 	}
 }
+
+func TestPhoneCountryCode(t *testing.T) {
+	for _, tc := range []struct{ input, want string }{
+		{"+39 331 622 1419", "+39"},
+		{"0039 06 1234 5678", "+39"},
+		{"+44 (0)7911 123456", "+44"},
+		{"+41 79 123 45 67", "+41"},
+		{"+1 650 253 0000", "+1"},
+		{"+351 912 345 678", "+351"},
+		// not valid: no country to read
+		{"3316221419", ""},
+		{"+39 331", ""},
+		{"+999 123456789", ""},
+		{"", ""},
+	} {
+		if got := PhoneCountryCode(tc.input); got != tc.want {
+			t.Errorf("PhoneCountryCode(%q) = %q, want %q", tc.input, got, tc.want)
+		}
+	}
+}

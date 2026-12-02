@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/mail"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/influenzanet/go-utils/pkg/api_types"
@@ -144,6 +145,20 @@ func NormalizePhone(raw string) (string, error) {
 		return "", ErrPhoneNotValid
 	}
 	return phonenumbers.Format(num, phonenumbers.E164), nil
+}
+
+// PhoneCountryCode returns the country calling code of a phone number, in "+<digits>" form
+// ("+39"), reading it as NormalizePhone does; "" when the number is not valid.
+func PhoneCountryCode(phone string) string {
+	normalized, err := NormalizePhone(phone)
+	if err != nil {
+		return ""
+	}
+	num, err := phonenumbers.Parse(normalized, "")
+	if err != nil {
+		return ""
+	}
+	return "+" + strconv.Itoa(int(num.GetCountryCode()))
 }
 
 // SamePhone tells whether two stored or received phone numbers are the same telephone. A value

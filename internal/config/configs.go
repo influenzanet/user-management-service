@@ -22,6 +22,8 @@ type WhatsAppConfig struct {
 	// VerificationTemplateLang. A user's language outside this list falls back to it.
 	VerificationTemplateLangs []string
 	ApiVersion                string
+	// Country calling codes ("+39") a phone number may have; empty accepts every country.
+	AllowedPhoneCountryCodes []string
 }
 type Config struct {
 	LogLevel    logger.LogLevel
@@ -64,12 +66,25 @@ func InitConfig() Config {
 	conf.WhatsApp.ApiVersion = os.Getenv(ENV_WHATSAPP_API_VERSION)
 	conf.WhatsApp.VerificationTemplateLangs = verificationTemplateLangs(os.Getenv(ENV_WHATSAPP_VERIFICATION_TEMPLATE_LANGS), conf.WhatsApp.VerificationTemplateLang)
 
+	// A value that cannot be read stops the service: guessing would either open the phone
+	// endpoints to every country or close them to all.
+	allowedCountryCodes, err := parsePhoneCountryCodes(os.Getenv(ENV_WHATSAPP_ALLOWED_PHONE_COUNTRY_CODES))
+	if err != nil {
+		logger.Error.Fatal(err.Error())
+	}
+	conf.WhatsApp.AllowedPhoneCountryCodes = allowedCountryCodes
+
 	whatsAppFlag := os.Getenv(ENV_WHATSAPP_ENABLED)
 	conf.WhatsApp.Enabled = whatsAppEnabled(whatsAppFlag, conf.WhatsApp)
 	if whatsAppFlag != "true" {
 		logger.Info.Printf("WhatsApp disabled by %s (set it to \"true\" to enable)", ENV_WHATSAPP_ENABLED)
 	} else if conf.WhatsApp.Enabled {
 		logger.Info.Printf("WhatsApp enabled, verification template languages: %s", strings.Join(conf.WhatsApp.VerificationTemplateLangs, ","))
+		if len(conf.WhatsApp.AllowedPhoneCountryCodes) == 0 {
+			logger.Info.Printf("Phone numbers accepted from every country (%s not set)", ENV_WHATSAPP_ALLOWED_PHONE_COUNTRY_CODES)
+		} else {
+			logger.Info.Printf("Phone numbers accepted only with country codes: %s", strings.Join(conf.WhatsApp.AllowedPhoneCountryCodes, ","))
+		}
 	}
 	for _, problem := range whatsAppProblems(whatsAppFlag, conf.WhatsApp) {
 		logger.Warning.Print(problem)

@@ -1,6 +1,19 @@
 # Changelog
 
 
+## [Unreleased]
+
+### Added
+
+- Phone numbers can be limited to a list of countries. New environment variable:
+  `WHATSAPP_ALLOWED_PHONE_COUNTRY_CODES`, country calling codes separated by commas (`+39`, or
+  `+39,+41`); unset or empty accepts every country, a value that cannot be read stops the service.
+  Signup, `AddPhoneNumber` and `EditPhoneNumber` refuse a number of another country with
+  `InvalidArgument` "phone country not allowed", before it is stored or sent to Meta. Numbers
+  already stored are not checked again.
+- `GetPlatformConfig` returns the list as `allowed_phone_country_codes` (empty: every country),
+  so the participant site offers only those codes.
+
 ## [v1.3.1] - 2026-11-3-
 
 ### Changed

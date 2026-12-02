@@ -137,6 +137,26 @@ func (mr *MockMessagingServiceApiClientMockRecorder) GetEmailTemplates(ctx, in i
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetEmailTemplates", reflect.TypeOf((*MockMessagingServiceApiClient)(nil).GetEmailTemplates), varargs...)
 }
 
+// ProcessWhatsAppWebhook mocks base method.
+func (m *MockMessagingServiceApiClient) ProcessWhatsAppWebhook(ctx context.Context, in *messaging_service.ProcessWhatsAppWebhookReq, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{ctx, in}
+	for _, a := range opts {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "ProcessWhatsAppWebhook", varargs...)
+	ret0, _ := ret[0].(*emptypb.Empty)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ProcessWhatsAppWebhook indicates an expected call of ProcessWhatsAppWebhook.
+func (mr *MockMessagingServiceApiClientMockRecorder) ProcessWhatsAppWebhook(ctx, in interface{}, opts ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{ctx, in}, opts...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProcessWhatsAppWebhook", reflect.TypeOf((*MockMessagingServiceApiClient)(nil).ProcessWhatsAppWebhook), varargs...)
+}
+
 // QueueEmailTemplateForSending mocks base method.
 func (m *MockMessagingServiceApiClient) QueueEmailTemplateForSending(ctx context.Context, in *messaging_service.SendEmailReq, opts ...grpc.CallOption) (*messaging_service.ServiceStatus, error) {
 	m.ctrl.T.Helper()
@@ -373,6 +393,21 @@ func (m *MockMessagingServiceApiServer) GetEmailTemplates(arg0 context.Context, 
 func (mr *MockMessagingServiceApiServerMockRecorder) GetEmailTemplates(arg0, arg1 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetEmailTemplates", reflect.TypeOf((*MockMessagingServiceApiServer)(nil).GetEmailTemplates), arg0, arg1)
+}
+
+// ProcessWhatsAppWebhook mocks base method.
+func (m *MockMessagingServiceApiServer) ProcessWhatsAppWebhook(arg0 context.Context, arg1 *messaging_service.ProcessWhatsAppWebhookReq) (*emptypb.Empty, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ProcessWhatsAppWebhook", arg0, arg1)
+	ret0, _ := ret[0].(*emptypb.Empty)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ProcessWhatsAppWebhook indicates an expected call of ProcessWhatsAppWebhook.
+func (mr *MockMessagingServiceApiServerMockRecorder) ProcessWhatsAppWebhook(arg0, arg1 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProcessWhatsAppWebhook", reflect.TypeOf((*MockMessagingServiceApiServer)(nil).ProcessWhatsAppWebhook), arg0, arg1)
 }
 
 // QueueEmailTemplateForSending mocks base method.

@@ -2,7 +2,11 @@ package config
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
+
+	"github.com/influenzanet/user-management-service/pkg/utils"
+	"github.com/nyaruka/phonenumbers"
 )
 
 // WhatsAppSettings is the one place where user-management decides whether WhatsApp is on for
@@ -27,6 +31,59 @@ func (s WhatsAppSettings) Enabled(instanceID string) bool {
 // ForInstance returns the WhatsApp settings of the instance.
 func (s WhatsAppSettings) ForInstance(instanceID string) WhatsAppConfig {
 	return s.conf
+}
+
+// AllowedPhoneCountryCodes returns the country calling codes ("+39") a phone number may have on
+// the instance; empty means every country. The caller gets its own copy.
+func (s WhatsAppSettings) AllowedPhoneCountryCodes(instanceID string) []string {
+	return append([]string{}, s.conf.AllowedPhoneCountryCodes...)
+}
+
+// PhoneCountryAllowed tells whether the instance accepts phone, a number in any form
+// utils.NormalizePhone reads, for its country calling code. With no list every valid number is
+// accepted; with a list, a number that cannot be read is not.
+func (s WhatsAppSettings) PhoneCountryAllowed(instanceID string, phone string) bool {
+	allowed := s.conf.AllowedPhoneCountryCodes
+	if len(allowed) == 0 {
+		return true
+	}
+	code := utils.PhoneCountryCode(phone)
+	for _, c := range allowed {
+		if c == code {
+			return true
+		}
+	}
+	return false
+}
+
+// parsePhoneCountryCodes reads the list of ENV_WHATSAPP_ALLOWED_PHONE_COUNTRY_CODES: country
+// calling codes separated by commas, with or without "+" ("+39, 41"), returned as "+<digits>"
+// without duplicates. Every entry must be a calling code in use; an empty list (nothing set)
+// means every country.
+func parsePhoneCountryCodes(list string) ([]string, error) {
+	codes := []string{}
+	for _, entry := range strings.Split(list, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		digits := strings.TrimPrefix(entry, "+")
+		n, err := strconv.Atoi(digits)
+		if err != nil || digits == "" || digits[0] < '1' || digits[0] > '9' ||
+			phonenumbers.GetRegionCodeForCountryCode(n) == phonenumbers.UNKNOWN_REGION {
+			return nil, fmt.Errorf("%s: %q is not a country calling code (expected e.g. \"+39\" or \"+39,+41\")",
+				ENV_WHATSAPP_ALLOWED_PHONE_COUNTRY_CODES, entry)
+		}
+		code := "+" + strconv.Itoa(n)
+		duplicate := false
+		for _, c := range codes {
+			duplicate = duplicate || c == code
+		}
+		if !duplicate {
+			codes = append(codes, code)
+		}
+	}
+	return codes, nil
 }
 
 // whatsAppProblems lists what is incomplete or incoherent in the WhatsApp configuration, one

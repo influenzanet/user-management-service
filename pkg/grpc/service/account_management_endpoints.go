@@ -636,6 +636,9 @@ func (s *userManagementServer) AddPhoneNumber(ctx context.Context, req *api.Phon
 	}
 
 	audit.phone = phone
+	if !s.whatsApp.PhoneCountryAllowed(req.Token.InstanceId, phone) {
+		return nil, status.Error(codes.InvalidArgument, "phone country not allowed")
+	}
 	logger.Debug.Printf("AddPhoneNumber: phone=%s", utils.MaskPhone(phone))
 
 	user, err := s.userDBservice.GetUserByID(req.Token.InstanceId, req.Token.Id)
@@ -783,6 +786,9 @@ func (s *userManagementServer) EditPhoneNumber(ctx context.Context, req *api.Pho
 	}
 
 	audit.phone = phone
+	if !s.whatsApp.PhoneCountryAllowed(req.Token.InstanceId, phone) {
+		return nil, status.Error(codes.InvalidArgument, "phone country not allowed")
+	}
 	logger.Debug.Printf("EditPhoneNumber: phone=%s", utils.MaskPhone(phone))
 
 	user, err := s.userDBservice.GetUserByID(req.Token.InstanceId, req.Token.Id)

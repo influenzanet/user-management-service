@@ -553,6 +553,10 @@ func (s *userManagementServer) SignupWithEmail(ctx context.Context, req *api.Sig
 			logger.Warning.Printf("Invalid phone format during signup: %s", utils.MaskPhone(req.Phone))
 			return nil, status.Error(codes.InvalidArgument, "phone not valid")
 		}
+		if !s.whatsApp.PhoneCountryAllowed(req.InstanceId, phone) {
+			logger.Warning.Printf("Phone country not allowed during signup: %s", utils.MaskPhone(phone))
+			return nil, status.Error(codes.InvalidArgument, "phone country not allowed")
+		}
 		// Stored unverified whoever else carries the number: asking first would tell an
 		// anonymous caller whether a number belongs to a participant. Ownership is settled at
 		// verification, which refuses a number another account has proved.
