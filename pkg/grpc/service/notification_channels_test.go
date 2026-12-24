@@ -9,6 +9,7 @@ import (
 	"time"
 
 	api_types "github.com/influenzanet/go-utils/pkg/api_types"
+	"github.com/influenzanet/user-management-service/internal/config"
 	api "github.com/influenzanet/user-management-service/pkg/api"
 	"github.com/influenzanet/user-management-service/pkg/models"
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -78,11 +79,73 @@ func TestResolvePreferredChannels(t *testing.T) {
 	}
 }
 
+// Where WhatsApp is off nobody is offered a choice of channel, and a client or gateway older than
+// the channels sends no list: saving the preferences must not turn every notification off.
+func TestUpdateContactPreferencesWithoutWhatsAppReadsAnEmptyListAsEmail(t *testing.T) {
+	s := userManagementServer{
+		userDBservice:   testUserDBService,
+		globalDBService: testGlobalDBService,
+		Intervals:       models.Intervals{TokenExpiryInterval: time.Second * 2},
+		whatsApp:        config.NewWhatsAppSettings(config.WhatsAppConfig{Enabled: false}),
+	}
+	cases := []struct {
+		name      string
+		before    []string
+		requested []string
+		want      []string
+	}{
+		{"missing list", []string{models.ChannelEmail}, nil, []string{models.ChannelEmail}},
+		{"empty list", []string{models.ChannelEmail}, []string{}, []string{models.ChannelEmail}},
+		{"legacy account", nil, nil, []string{models.ChannelEmail}},
+		{"no channel left from when WhatsApp was on", []string{}, nil, []string{models.ChannelEmail}},
+		{"a list that is sent is kept", []string{models.ChannelWhatsApp}, []string{models.ChannelWhatsApp}, []string{models.ChannelWhatsApp}},
+	}
+	for i, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			accountID := fmt.Sprintf("whatsapp_off_channels_%d@test.com", i)
+			users, err := addTestUsers([]models.User{{
+				Account: models.Account{Type: "email", AccountID: accountID},
+				ContactInfos: []models.ContactInfo{
+					{ID: primitive.NewObjectID(), Type: models.ContactTypeEmail, Email: accountID, ConfirmedAt: time.Now().Unix()},
+					{ID: primitive.NewObjectID(), Type: models.ContactTypePhone, Phone: "+393230000612", ConfirmedAt: time.Now().Unix()},
+				},
+				ContactPreferences: models.ContactPreferences{PreferredChannels: c.before, SubscribedToWeekly: true},
+			}})
+			if err != nil {
+				t.Fatalf("failed to create test user: %s", err.Error())
+			}
+			token := &api_types.TokenInfos{Id: users[0].ID.Hex(), InstanceId: testInstanceID}
+			resp, err := s.UpdateContactPreferences(context.Background(), &api.ContactPreferencesMsg{
+				Token:              token,
+				ContactPreferences: &api.ContactPreferences{PreferredChannels: c.requested, SubscribedToNewsletter: true},
+			})
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := resp.ContactPreferences.PreferredChannels; !reflect.DeepEqual(got, c.want) {
+				t.Errorf("response: expected %v, got %v", c.want, got)
+			}
+			user, err := testUserDBService.GetUserByID(testInstanceID, token.Id)
+			if err != nil {
+				t.Fatalf("failed to read user: %v", err)
+			}
+			if got := user.ContactPreferences.PreferredChannels; !reflect.DeepEqual(got, c.want) {
+				t.Errorf("stored: expected %v, got %v", c.want, got)
+			}
+			if user.ContactPreferences.SubscribedToWeekly || !user.ContactPreferences.SubscribedToNewsletter {
+				t.Errorf("the subscriptions were not saved as requested: %+v", user.ContactPreferences)
+			}
+		})
+	}
+}
+
 func TestUpdateContactPreferencesStoresExactlyTheChosenChannels(t *testing.T) {
 	s := userManagementServer{
 		userDBservice:   testUserDBService,
 		globalDBService: testGlobalDBService,
 		Intervals:       models.Intervals{TokenExpiryInterval: time.Second * 2},
+		// The participant only has a choice of channel where WhatsApp is on.
+		whatsApp: config.NewWhatsAppSettings(config.WhatsAppConfig{Enabled: true}),
 	}
 
 	seed := func(t *testing.T, accountID string, channels []string) *api_types.TokenInfos {

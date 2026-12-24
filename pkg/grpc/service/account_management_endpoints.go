@@ -381,7 +381,12 @@ func (s *userManagementServer) UpdateContactPreferences(ctx context.Context, req
 	}
 
 	prefs := models.ContactPreferencesFromAPI(req.ContactPreferences)
-	channels, err := resolvePreferredChannels(prefs.PreferredChannels, user)
+	requested := prefs.PreferredChannels
+	if len(requested) == 0 && !s.whatsApp.Enabled(req.Token.InstanceId) {
+		// Without WhatsApp the site offers no channel choice so for backward compatibility we set email
+		requested = []string{models.ChannelEmail}
+	}
+	channels, err := resolvePreferredChannels(requested, user)
 	if err != nil {
 		return nil, err
 	}
@@ -418,15 +423,12 @@ func withdrawnWhatsApp(before, after models.ContactPreferences) (messageTypes []
 }
 
 // resolvePreferredChannels checks the requested notification channels against what the user can
-// actually be reached on, and returns the list to persist: exactly the channels the user chose,
-// deduplicated and in the order requested.
+// actually be reached on, and returns the list to persist
 //
 // An empty list is accepted and means no channel: the participant gets no notification on any
-// channel. It is stored as such, never completed with e-mail. Transactional e-mails
-// (password reset, verification, account) do not depend on it.
-//
-// The verified-phone requirement is enforced here and not only in the interface: the interface can
-// only stop the honest client, while this is the boundary where the data enters the system.
+// channel. Transactional e-mails
+// (password reset, verification, account) do not depend on it. Where WhatsApp is off the caller
+// asks for e-mail instead of an empty list, since there is no choice of channel there.
 func resolvePreferredChannels(requested []string, user models.User) ([]string, error) {
 	hasVerifiedPhone := false
 	for _, ci := range user.ContactInfos {
