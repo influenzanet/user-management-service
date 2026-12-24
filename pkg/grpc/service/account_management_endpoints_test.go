@@ -1024,6 +1024,7 @@ func TestUpdateContactPreferencesChannelRules(t *testing.T) {
 		userDBservice:   testUserDBService,
 		globalDBService: testGlobalDBService,
 		Intervals:       models.Intervals{TokenExpiryInterval: time.Second * 2},
+		whatsApp:        config.NewWhatsAppSettings(config.WhatsAppConfig{Enabled: true}),
 	}
 
 	newPrefsUser := func(t *testing.T, accountID string, phoneConfirmedAt int64) *api_types.TokenInfos {

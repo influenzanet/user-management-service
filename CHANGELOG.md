@@ -1,7 +1,6 @@
 # Changelog
 
-
-## [Unreleased]
+## [v1.3.2]
 
 ### Added
 
@@ -21,7 +20,15 @@
   check, before the number is stored or sent to Meta. Numbers already stored are not checked again.
   `GetPlatformConfig` returns the rule as `mobile_phones_only`.
 
-## [v1.3.1] - 2026-11-3-
+### Changed
+
+- Where WhatsApp is off, `UpdateContactPreferences` stores an empty or missing `preferred_channels`
+  as e-mail instead of "no channel": the participant is offered no choice of channel there, and
+  clients and gateways older than the channels never send the list.
+  WARNING: turning whatsapp on and then off might result in clearing preferred_channels for those users
+  who updates the contact preferences.
+
+## [v1.3.1] - 2026-11-3
 
 ### Changed
 
